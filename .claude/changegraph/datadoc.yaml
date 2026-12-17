@@ -1,0 +1,21 @@
+nodes:
+  - id: c1
+    pr_title: "apps/datadoc: Table type and readTable (TSV validation)"
+    files: [apps/datadoc/table.ts, apps/datadoc/read.ts, apps/datadoc/read.test.ts]
+    depends_on: []
+    done: false
+  - id: c2
+    pr_title: "apps/datadoc: renderMd"
+    files: [apps/datadoc/md.ts, apps/datadoc/md.test.ts]
+    depends_on: [c1]
+    done: false
+  - id: c3
+    pr_title: "apps/datadoc: renderHtml"
+    files: [apps/datadoc/html.ts, apps/datadoc/html.test.ts]
+    depends_on: [c1]
+    done: false
+  - id: c4
+    pr_title: "datadoc: cli, tools/datadoc entry, e2e test, CI hook-up"
+    files: [apps/datadoc/cli.ts, apps/datadoc/README.md, tools/datadoc, test/datadoc.test.sh, .github/workflows/test.yml]
+    depends_on: [c1, c2, c3]
+    done: false

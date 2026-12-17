@@ -1,0 +1,63 @@
+# base: origin/main (PR #1 merged). cad = Go (stdlib only, single binary, linux+darwin), in-memory, policy in JSON.
+# cad (metadata app, formerly "sidecar") runs local or cloud: bind addr from env, loopback default, bearer token required when non-loopback. worker image ships it.
+nodes:
+  - id: c1
+    pr_title: "docs: state gate/review rules as policy, not fixed values"
+    files: [global/CLAUDE.harness.md]
+    depends_on: []
+    done: true
+  - id: c2
+    pr_title: "docs: ADR-0008 local orchestrator + cloud worker, cad metadata app"
+    files: [docs/decisions/0008-orchestrator-worker-cad.md, docs/decisions/README.md]
+    depends_on: []
+    done: true
+  - id: c3
+    pr_title: "feat: cad core (policy + capacity, collectors auto-loaded)"
+    files: [cad/go.mod, cad/main.go, cad/server.go, cad/policy.go, cad/capacity.go, cad/events.go, cad/server_test.go, tools/cad, .agent/policy.json, .gitignore]
+    depends_on: []
+    done: true
+  - id: c4
+    pr_title: "feat: cad worker collector polling cloud providers (pull, no inbound)"
+    files: [cad/workers.go, cad/workers_test.go, agent/providers/fake/list, tools/cad]
+    depends_on: [c3]
+    done: true
+  - id: c5
+    pr_title: "DROPPED (PR #9 closed): agent-gate removed, admission moves into cad (Issue #10)"
+    files: [tools/agent-gate, test/tools.test.sh, cad/main.go]
+    depends_on: [c3]
+    done: true
+  - id: c6
+    pr_title: "feat: ai-review with reviewer priority list, implementer exclusion, quota fallback"
+    files: [tools/ai-review, agent/ai-review.ts, tools/codex-localreview, cad/quota.go, cad/quota_test.go, test/ai-review.test.sh]
+    depends_on: [c3]
+    done: true
+  - id: c7
+    pr_title: "feat: worker image (devcontainer + agent/bootstrap.sh)"
+    files: [.devcontainer/devcontainer.json, .devcontainer/Dockerfile, agent/bootstrap.sh, test/worker-image.test.sh]
+    depends_on: [c3]
+    done: true
+  - id: c8
+    pr_title: "feat: dev-dispatch with agent-selected provider + first real provider"
+    files: [tools/dev-dispatch, agent/providers/README.md, test/dev-dispatch.test.sh]
+    depends_on: [c4, c7, c10]
+    done: false
+  - id: c9
+    pr_title: "docs: harness rules reference cad, ai-review, dev-dispatch"
+    files: [global/CLAUDE.harness.md]
+    depends_on: [c1, c5, c6, c8]
+    done: false
+  - id: c10
+    pr_title: "docs: ADR-0009 task spec and orchestration flow"
+    files: [docs/decisions/0009-task-spec-orchestration.md, docs/decisions/README.md, agent/task-spec.example.yaml]
+    depends_on: []
+    done: true
+  - id: c11
+    pr_title: "fix(cad): start quota reset loop"
+    files: [cad/main.go]
+    depends_on: [c6]
+    done: true
+  - id: c12
+    pr_title: "chore: remove agent-gate (merge checks are app-specific)"
+    files: [tools/agent-gate, test/tools.test.sh, examples/morphloop.gate.steps, README.md, CLAUDE.md, test/harness.test.sh]
+    depends_on: []
+    done: true

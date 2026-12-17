@@ -1,0 +1,6 @@
+nodes:
+  - id: c1
+    pr_title: "PR-event-driven CCO workflow with State/Next trailers (#113)"
+    files: [orchd/on-pr-event.md, orchd/wake.md, global/CLAUDE.harness.md]
+    depends_on: []
+    done: false

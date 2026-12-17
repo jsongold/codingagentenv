@@ -7,3 +7,5 @@ apps/cad/state/
 apps/cad/config/namespaces.json
 apps/cad/cad
 apps/orchd/orchd
+.env
+node_modules/

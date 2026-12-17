@@ -1,0 +1,16 @@
+nodes:
+  - id: c1
+    pr_title: "mods: rename usage-band to statusbar"
+    files: [mods/statusbar/README.md, mods/statusbar/.claude-plugin/plugin.json, mods/statusbar/types/index.d.ts, mods/statusbar/hooks/register.tsx, mods/statusbar/hooks/register.test.ts]
+    depends_on: []
+    done: true
+  - id: c2
+    pr_title: "mods/statusbar: show worktree and branch after org"
+    files: [mods/statusbar/hooks/where.ts, mods/statusbar/hooks/where.test.ts, mods/statusbar/hooks/register.tsx, mods/statusbar/hooks/register.test.ts, mods/statusbar/types/index.d.ts, mods/statusbar/README.md]
+    depends_on: [c1]
+    done: true
+  - id: c3
+    pr_title: "mods/statusbar: show time until rate-limit reset"
+    files: [mods/statusbar/hooks/reset.ts, mods/statusbar/hooks/reset.test.ts, mods/statusbar/hooks/register.tsx, mods/statusbar/hooks/register.test.ts, mods/statusbar/types/index.d.ts, mods/statusbar/README.md]
+    depends_on: [c1]
+    done: true
