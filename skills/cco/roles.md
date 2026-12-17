@@ -9,7 +9,7 @@ main（Claude Code のメインセッション）は、決める・渡す・完�
 | Task の実装・テスト・コミット（1 Task = 1 コミット） | Orca の worker |
 | worker の起動、待ち受け、質問への返答、片付け | Subagent（配送役） |
 | PR 作成、CI 待ち、merge | Subagent（配送役） |
-| 調査 | opencode（裏取りは Subagent） |
+| 調査 | Subagent（裏取りは main） |
 | チケットの登録と一括の修正 | Subagent |
 | 完了の判定（done コマンドの再実行 1 回）と、ユーザーへの報告 | main |
 | 1 ファイルの小さな修正、短い質問への回答 | main |
