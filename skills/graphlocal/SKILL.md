@@ -22,6 +22,7 @@ node "$(readlink -f "${CLAUDE_SKILL_DIR}")/../../tools/graphlocal/graphlocal.ts"
    - 2 行出る。1 行目が URL、2 行目が `stop with: ... kill <slug>`。slug を控える。
    - server は切り離されたプロセス（別 pgid）で動き、`serve` は URL を出してすぐ戻る。`run_in_background` は要らない。
    - ファイルを渡さず stdin から読ませることもできる（このとき slug は `graph-<hash>`）。
+   - 図の上に HTML 断片（`datadoc --html` の出力など）を置くときは、`serve <name>.mmd --body <断片のパス>`。渡すのはパスだけで、中身は会話に通さない。slug は断片も含めて決まる。
 3. URL をユーザーに提示する。URL 以外の中身（HTML、ログ）は貼らない。
 4. ユーザーが見終わったら、必ず止める。
 

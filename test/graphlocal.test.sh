@@ -74,6 +74,19 @@ check "two slugs: different" "1" "$([ "$slug1" != "$slug2" ] && echo 1)"
 check "two slugs: first alive" "0" "$(kill -0 "$(node -p "JSON.parse(require('node:fs').readFileSync('$DIR/$slug1.lock','utf8')).pid")" 2>/dev/null; echo $?)"
 check "two slugs: second alive" "0" "$(kill -0 "$(node -p "JSON.parse(require('node:fs').readFileSync('$DIR/$slug2.lock','utf8')).pid")" 2>/dev/null; echo $?)"
 
+# --body <file>: an HTML fragment is placed above the diagram; only the path is passed
+printf '<div id="frag">TABLE-FRAGMENT</div>\n' > "$TMP/body.html"
+check "body: missing file fails" "1" "$(node "$GL" serve "$TMP/g1.mmd" --body /nope.html >/dev/null 2>&1; echo $?)"
+check "body: no path fails" "1" "$(node "$GL" serve "$TMP/g1.mmd" --body >/dev/null 2>&1; echo $?)"
+out4=$(node "$GL" serve "$TMP/g1.mmd" --body "$TMP/body.html")
+slug4=$(echo "$out4" | sed -n 's/.*kill \([^ ]*\)$/\1/p' | xargs basename)
+url4=$(echo "$out4" | head -1)
+page4=$(curl -s "$url4")
+has "body: fragment served" "$page4" "TABLE-FRAGMENT"
+has "body: diagram still served" "$page4" "flowchart LR"
+check "body: fragment above diagram" "1" "$(case "${page4%%TABLE-FRAGMENT*}" in *'<pre class="mermaid">'*) echo 0 ;; *) echo 1 ;; esac)"
+check "body: slug differs from no-body" "1" "$([ "$slug4" != "$slug1" ] && echo 1)"
+
 # kill: stops the worker and cleans lock+sock
 node "$GL" kill "$slug1" >/dev/null
 sleep 1

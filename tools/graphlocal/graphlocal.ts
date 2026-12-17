@@ -1,6 +1,8 @@
 // graphlocal.ts — render a Mermaid diagram in a browser via a local server.
 //
-//   node graphlocal.ts serve <diagram-file>   # spawn a detached server and print the URL
+//   node graphlocal.ts serve <diagram-file> [--body <html-file>]   # spawn a detached server and print the URL
+//                                              # --body: an HTML fragment (e.g. datadoc --html) placed above the diagram;
+//                                              # only the path is passed around, never the content
 //   node graphlocal.ts kill <slug>            # stop the server for <slug>
 //   node graphlocal.ts url <slug>             # print the URL from the lock file
 //
@@ -83,9 +85,10 @@ function shutDown(httpServer: Server, sockServer: Server, sock: string, lock: st
 }
 
 // Single worker: one http server (port 0) + one unix socket for control.
-function worker(mermaid: string, label: string): void {
+function worker(mermaid: string, label: string, bodyFile: string | undefined): void {
   mkdirSync(DIR, { recursive: true });
-  const slug = slugFor(mermaid, label);
+  const body = bodyFile ? readFileSync(bodyFile, "utf8") : "";
+  const slug = slugFor(mermaid + body, label);
   const { html, lock, sock } = paths(slug);
 
   // A previous server for the same slug is killed before starting a new one.
@@ -100,7 +103,7 @@ function worker(mermaid: string, label: string): void {
     }
   }
 
-  const page = renderPage(mermaid, label || "Diagram");
+  const page = renderPage(mermaid, label || "Diagram", body);
   writeFileSync(html, page);
 
   let current = (): string => page; // re-read from disk on every GET so /edit shows through
@@ -172,7 +175,7 @@ function escHtml(s: string): string {
   return s.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, '"');
 }
 
-function renderPage(mermaid: string, title: string): string {
+function renderPage(mermaid: string, title: string, body: string): string {
   const t = escHtml(title);
   return `<!DOCTYPE html>
 <html lang="en">
@@ -182,6 +185,7 @@ function renderPage(mermaid: string, title: string): string {
 <style>body{font-family:sans-serif;margin:0;padding:16px}.mermaid{background:#fff}</style>
 </head>
 <body>
+${body}
 <pre class="mermaid">
 ${mermaid.trim()}
 </pre>
@@ -195,7 +199,7 @@ mermaid.initialize({ startOnLoad: true, securityLevel: "loose", maxTextSize: 900
 }
 
 // Parent: spawn a detached worker (own pgid), wait until the lock appears, print the URL.
-function serve(file: string | undefined): void {
+function serve(file: string | undefined, bodyFile: string | undefined): void {
   let mermaid: string;
   try {
     mermaid = file ? readFileSync(file, "utf8") : readStdin();
@@ -203,16 +207,24 @@ function serve(file: string | undefined): void {
     fail(`cannot read diagram: ${file ?? "(stdin)"} (${(e as Error).message})`);
   }
   if (!mermaid.trim()) fail("diagram text is empty");
+  let body = "";
+  if (bodyFile) {
+    try {
+      body = readFileSync(bodyFile, "utf8");
+    } catch (e) {
+      fail(`cannot read body: ${bodyFile} (${(e as Error).message})`);
+    }
+  }
   const label = file ? file.replace(/\.[^.]*$/, "").split("/").pop() ?? "" : "";
 
-  const slug = slugFor(mermaid, label);
+  const slug = slugFor(mermaid + body, label);
   const { lock } = paths(slug);
   const prevPid = readLock(lock)?.pid; // a lock from the previous server is not "ours"
 
   const child = spawn(process.argv0, [process.argv[1], "__worker"], {
     detached: true,
     stdio: "ignore",
-    env: { ...process.env, GRAPHLOCAL_MERMAID: mermaid, GRAPHLOCAL_LABEL: label },
+    env: { ...process.env, GRAPHLOCAL_MERMAID: mermaid, GRAPHLOCAL_LABEL: label, GRAPHLOCAL_BODY_FILE: bodyFile ?? "" },
   });
   child.unref();
 
@@ -268,11 +280,19 @@ function kill(slug: string): void {
 function main(): void {
   const [cmd, arg] = process.argv.slice(2);
   if (process.env.GRAPHLOCAL_MERMAID !== undefined && process.argv[2] === "__worker") {
-    worker(process.env.GRAPHLOCAL_MERMAID, process.env.GRAPHLOCAL_LABEL ?? "");
+    worker(process.env.GRAPHLOCAL_MERMAID, process.env.GRAPHLOCAL_LABEL ?? "", process.env.GRAPHLOCAL_BODY_FILE || undefined);
     return;
   }
   if (cmd === "serve") {
-    serve(arg);
+    const rest = process.argv.slice(3);
+    const bi = rest.indexOf("--body");
+    let bodyFile: string | undefined;
+    if (bi >= 0) {
+      bodyFile = rest[bi + 1];
+      if (!bodyFile) fail("--body requires <file>");
+      rest.splice(bi, 2);
+    }
+    serve(rest[0], bodyFile);
   } else if (cmd === "kill") {
     if (!arg || arg.includes("/")) fail("kill requires <slug> (see the lock file name)");
     kill(arg);
@@ -282,7 +302,7 @@ function main(): void {
     if (!l || !alive(l.pid)) fail(`no running server for ${arg}`);
     console.log(l.url);
   } else {
-    fail("usage: graphlocal.ts serve <file> | kill <slug> | url <slug>  (mermaid text: file arg or stdin)");
+    fail("usage: graphlocal.ts serve <file> [--body <html-file>] | kill <slug> | url <slug>  (mermaid text: file arg or stdin)");
   }
 }
 
